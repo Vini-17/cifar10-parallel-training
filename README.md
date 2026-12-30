@@ -14,7 +14,18 @@ The three designs train the same 24,234-parameter CNN for 50 epochs on all 50,00
 | E1 · Data parallel | 4 | 315.18 s | 2.53× | 79.71% |
 | E2 · Data and pipeline parallel | 4 | 284.56 s | 2.80× | 79.35% |
 
-The hybrid design used two replicas with two pipeline stages each. It completed training **9.71% faster than E1** and finished 0.43 percentage points below the serial baseline in test accuracy. Training times include batch preparation and synchronization. They exclude setup and test evaluation.
+E2 saved **30.62 seconds (9.71%)** compared with E1 and finished 0.43 percentage points below the serial baseline in test accuracy. Training times include batch preparation and synchronization. They exclude setup and test evaluation.
+
+### Why E2 finished first
+
+| Four-worker design | Compute per step | Communication per step | Parallel efficiency |
+|---|---:|---:|---:|
+| E1 | 13.905 ms | 1.948 ms | 63.14% |
+| E2 | 11.734 ms | 2.606 ms | 69.93% |
+
+E2 spent 2.171 ms less on computation per worker per step, outweighing the extra 0.658 ms spent communicating. These averages include time waiting for other workers, so speedup is calculated from total elapsed training time.
+
+E2 met the goal of keeping accuracy loss below one percentage point. It fell short of the 2.9× speedup and 80% accuracy targets. The comparison covers one seed on one machine.
 
 ## How the hybrid pipeline works
 
