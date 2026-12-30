@@ -16,6 +16,26 @@ The three designs train the same 24,234-parameter CNN for 50 epochs on all 50,00
 
 The hybrid design used two replicas with two pipeline stages each. It completed training **9.71% faster than E1** and finished 0.43 percentage points below the serial baseline in test accuracy. Training times include batch preparation and synchronization. They exclude setup and test evaluation.
 
+## How the hybrid pipeline works
+
+E2 divides a full batch of 128 images between two replicas. Each replica sends eight micro-batches of eight images through two workers.
+
+```text
+                           activations
+Replica A · 64 images   W0 ───────────▶ W1
+                           ◀───────────
+                            gradients
+
+                           activations
+Replica B · 64 images   W2 ───────────▶ W3
+                           ◀───────────
+                            gradients
+```
+
+The early worker always runs the first convolution block. The late worker always runs the third block and classifier. To balance the work, the late worker also runs the middle block on micro-batches 1, 4 and 6. The early worker runs it on the other five.
+
+Workers sum gradients for each block in shared memory before updating the weights. They divide by the actual batch size, including the final batch of 80 images.
+
 ## Reproduce the comparison
 
 1. Open the [submission notebook](CIFAR10_MLSO_Group_102_Simple_T3_Submission.ipynb) in Jupyter or VS Code with a Python 3.13 kernel.
