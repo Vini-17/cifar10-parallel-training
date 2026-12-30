@@ -49,9 +49,20 @@ Workers sum gradients for each block in shared memory before updating the weight
 
 ## Reproduce the comparison
 
-1. Open the [submission notebook](CIFAR10_MLSO_Group_102_Simple_T3_Submission.ipynb) in Jupyter or VS Code with a Python 3.13 kernel.
-2. Install the dependencies listed in section 3.1. The workers need PyTorch with Gloo, local loopback access and shared memory.
-3. Set `CIFAR10_ROOT` if the dataset is outside `~/Downloads/data`. Torchvision downloads CIFAR-10 on first use.
-4. Restart the kernel and run all cells. The three designs rotate execution order each epoch. Timings vary by machine and system load.
+The recorded run used Python 3.13.11 on macOS. From the repository root, create a virtual environment and register a Jupyter kernel.
 
-The notebook is self-contained. No separate training scripts, pretrained weights or experiment logs are required.
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.13.0 torchvision==0.28.0 cloudpickle pandas matplotlib ipykernel
+python -m ipykernel install --user --name cifar10-mlso --display-name "CIFAR-10 MLSO"
+```
+
+Open the [submission notebook](CIFAR10_MLSO_Group_102_Simple_T3_Submission.ipynb) in Jupyter or VS Code, select **CIFAR-10 MLSO** and run all cells. Torchvision downloads CIFAR-10 to `~/Downloads/data` on first use. To use a different folder, set `CIFAR10_ROOT` before starting the kernel.
+
+### Check the run
+
+- The setup cells should report 50,000 training images, 10,000 test images and 19,550 updates per design.
+- Section 4.1 checks E1 and E2 against serial calculations on 128 and 80 images. All four checks must pass for training to proceed.
+- Section 4.3 launches four local workers. If initialization fails, check that PyTorch includes Gloo and that the processes have access to shared memory and the loopback interface.
+- The designs rotate execution order each epoch. Compare the final epoch across designs. Timings vary with system load.
